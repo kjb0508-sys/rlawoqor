@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 에이전트 홈</title>
+<meta name="claude:search" content="개인용 에이전트 관리 홈페이지 초안입니다. 다섯 개의 샘플 메뉴가 있고, 예시 에이전트의 상태를 확인하며 켜고 끌 수 있습니다. PC는 왼쪽 메뉴, 모바일은 하단 탭을 쓰는 청록색 계열의 간결한 웹앱입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f5f8;--panel:#fff;--ink:#172033;--sub:#5b667a;--line:#dce1ea;--nav:#134e4a;--navink:#fff;--accent:#0f766e;--ok:#13795b;--off:#8a93a3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1521;--panel:#182132;--ink:#e8edf6;--sub:#9ca8bd;--line:#2a364c;--nav:#0c2f2d;--accent:#4fd1c5;--ok:#4cc99f;--off:#77829a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1521;--panel:#182132;--ink:#e8edf6;--sub:#9ca8bd;--line:#2a364c;--nav:#0c2f2d;--accent:#4fd1c5;--ok:#4cc99f;--off:#77829a}
+*{box-sizing:inherit;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans KR",system-ui,sans-serif}
+nav{background:var(--nav);color:var(--navink);position:fixed;top:0;bottom:0;left:0;width:220px;padding:calc(24px + env(safe-area-inset-top,0px)) 12px 24px}
+.brand{font-size:18px;font-weight:700;padding:0 12px 24px}
+nav a{display:block;color:inherit;text-decoration:none;padding:10px 12px;border-radius:6px;opacity:.75}
+nav a[aria-current]{background:#ffffff22;opacity:1;font-weight:700}
+main{margin-left:220px;padding:32px;max-width:1100px}
+h1{font-size:24px}
+.desc{color:var(--sub);margin-bottom:24px}
+.sum{display:flex;gap:32px;margin-bottom:20px}
+.sum b{display:block;font-size:28px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row div{flex:1;min-width:0}
+.row small{display:block;color:var(--sub)}
+.state{color:var(--off);font-weight:500;white-space:nowrap}
+.state.on{color:var(--ok)}
+button{font:inherit;background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:48px 20px;text-align:center;color:var(--sub)}
+@media (max-width:720px){
+nav{top:auto;width:100%;display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.brand{display:none}
+nav a{flex:1;text-align:center;padding:10px 2px;font-size:13px}
+main{margin:0;padding:20px 16px 90px}
+}
+</style>
+</head>
+<body>
+<nav aria-label="주 메뉴"><div class="brand">내 에이전트 홈</div></nav>
+<main></main>
+<script>
+// ▼ 메뉴 이름과 설명은 여기서 수정하세요
+const MENUS = [
+  {id:"sample1", name:"샘플1", desc:"에이전트 현황을 확인하고 켜거나 끕니다."},
+  {id:"sample2", name:"샘플2", desc:"메뉴 설명을 입력하세요."},
+  {id:"sample3", name:"샘플3", desc:"메뉴 설명을 입력하세요."},
+  {id:"sample4", name:"샘플4", desc:"메뉴 설명을 입력하세요."},
+  {id:"sample5", name:"샘플5", desc:"메뉴 설명을 입력하세요."}
+];
+// ▼ 예시 데이터
+const AGENTS = [
+  {name:"일정 비서", team:"일정", on:true},
+  {name:"메일 정리 봇", team:"메일", on:true},
+  {name:"가계부 도우미", team:"생활", on:false},
+  {name:"뉴스 요약기", team:"정보", on:true}
+];
+const nav = document.querySelector("nav"), main = document.querySelector("main");
+MENUS.forEach(m => nav.insertAdjacentHTML("beforeend", `<a href="#${m.id}">${m.name}</a>`));
+
+function render(){
+  const m = MENUS.find(x => "#" + x.id === location.hash) || MENUS[0];
+  nav.querySelectorAll("a").forEach(a => a.hash === "#" + m.id ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  let body = `<div class="empty">아직 내용이 없습니다. 이 메뉴에 넣을 항목을 정해 주세요.</div>`;
+  if (m === MENUS[0]) {
+    const on = AGENTS.filter(a => a.on).length;
+    body = `<div class="sum"><p>전체<b>${AGENTS.length}</b></p><p>가동 중<b>${on}</b></p><p>중지<b>${AGENTS.length - on}</b></p></div>
+    <div class="list">${AGENTS.map((a,i) => `<div class="row"><div>${a.name}<small>${a.team}</small></div>
+    <span class="state ${a.on ? "on" : ""}">${a.on ? "가동 중" : "중지"}</span>
+    <button data-i="${i}" aria-label="${a.name} ${a.on ? "중지" : "시작"}">${a.on ? "중지" : "시작"}</button></div>`).join("")}</div>
+    <p class="desc">예시 데이터이며, 새로고침하면 처음 상태로 돌아갑니다.</p>`;
+  }
+  main.innerHTML = `<h1>${m.name}</h1><p class="desc">${m.desc}</p>${body}`;
+}
+main.addEventListener("click", e => {
+  const i = e.target.dataset.i;
+  if (i === undefined) return;
+  AGENTS[i].on = !AGENTS[i].on;
+  render();
+  main.querySelector(`[data-i="${i}"]`).focus();
+});
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
