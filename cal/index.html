@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공학용 계산기</title>
+<meta name="claude:search" content="삼각함수, 로그, 거듭제곱, 팩토리얼을 계산하는 공학용 계산기입니다. 버튼이나 키보드로 수식을 입력하고 계산 기록을 다시 쓸 수 있습니다. Scientific calculator.">
+<style>
+:root{--bg:#dfe4e8;--body:#2f3d4c;--lcd:#c5d3bd;--ink:#16211a;--key:#f4f6f7;--kt:#1c2630;--fn:#47596c;--ft:#fff;--eq:#f2b134;--tx:#1c2630;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12171d;--body:#222d39;--key:#c9d1d8;--fn:#374656;--tx:#e6ebef;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#12171d;--body:#222d39;--key:#c9d1d8;--fn:#374656;--tx:#e6ebef;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif}
+main{max-width:420px;margin:auto}
+.calc{background:var(--body);padding:14px;border-radius:20px}
+.lcd{background:var(--lcd);color:var(--ink);border-radius:8px;padding:10px 12px;text-align:right;font-family:ui-monospace,Consolas,monospace;margin-bottom:12px}
+#mode{text-align:left;font-size:12px}
+#expr,#out{overflow-x:auto;white-space:nowrap}
+#expr{min-height:24px;font-size:17px}
+#out{font-size:32px;min-height:42px}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+button{font:inherit;font-size:17px;height:46px;border:0;border-radius:8px;background:var(--key);color:var(--kt);cursor:pointer;touch-action:manipulation}
+button.f{background:var(--fn);color:var(--ft);font-size:15px}
+button.eq{background:var(--eq);color:#241a02}
+button[aria-pressed=true]{outline:2px solid var(--eq)}
+button:active{filter:brightness(.85)}
+button:focus-visible{outline:3px solid var(--eq)}
+.calc{background:linear-gradient(160deg,#35413f,#1d2625);border-radius:18px 18px 34px 34px;border:2px solid #56625f;box-shadow:0 10px 24px #0006;padding:16px 16px 22px}
+.top{display:flex;justify-content:space-between;align-items:center;color:#e8eeec;font-size:13px;margin-bottom:12px}
+.solar{width:48%;height:30px;border:3px solid #8b9693;border-radius:3px;background:repeating-linear-gradient(90deg,#3b1f24 0 23%,#8a6a6e 23% 25%)}
+.lcd{border:8px solid #101615;border-radius:6px;background:#bcc7b4}
+#out{font-style:italic;letter-spacing:2px}
+.keys{gap:20px 10px;padding-top:12px}
+button{position:relative}
+.keys button{height:36px;border-radius:7px;box-shadow:0 3px 0 #0008;background:#cfd6d4}
+.keys button.f{background:#52605e;color:#fff}
+.keys button.eq{background:#f2b134}
+.keys button[data-k=AC],.keys button[data-k="⌫"]{background:#2f8f86;color:#fff}
+.keys button::before{content:attr(data-s);position:absolute;left:0;right:0;top:-16px;font-size:11px;color:#f2c566}
+h2{font-size:15px;margin:18px 0 6px}
+#hist button{display:block;width:100%;height:auto;padding:8px;margin-bottom:4px;text-align:right;background:transparent;color:var(--tx);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<div class="calc">
+<div class="top"><span>공학용 계산기</span><div class="solar" aria-hidden="true"></div></div>
+<div class="lcd"><div id="mode"></div><div id="expr"></div><div id="out" aria-live="polite">0</div></div>
+<div class="keys" id="keys"></div>
+</div>
+<h2>계산 기록</h2>
+<div id="hist">계산하면 여기에 쌓입니다. 누르면 결과를 다시 씁니다.</div>
+</main>
+<script>
+let t=[],ans=0,deg=true,second=false,done=false,hist=[];
+const $=id=>document.getElementById(id);
+const rows=['2nd DEG ( ) AC','sin cos tan ^ ⌫','ln log √ x² !','π e 1/x EXP ÷','7 8 9 mod ×','4 5 6 % −','1 2 3 Ans +','0 . ± ='];
+const rad=x=>deg?x*Math.PI/180:x, back=x=>deg?x*180/Math.PI:x, snap=x=>Math.abs(x)<1e-12?0:x;
+const F={sin:x=>snap(Math.sin(rad(x))),cos:x=>snap(Math.cos(rad(x))),tan:x=>Math.abs(Math.cos(rad(x)))<1e-12?NaN:snap(Math.tan(rad(x))),
+'sin⁻¹':x=>back(Math.asin(x)),'cos⁻¹':x=>back(Math.acos(x)),'tan⁻¹':x=>back(Math.atan(x)),ln:Math.log,log:Math.log10,'√':Math.sqrt,'∛':Math.cbrt};
+function fact(n){if(n<0||n%1||n>170)return NaN;let r=1;while(n>1)r*=n--;return r}
+function evaluate(list){
+  const s=list.join('').match(/\d*\.?\d+\.?(E[+−]?\d+)?|(sin|cos|tan)(⁻¹)?|ln|log|mod|Ans|\S/g)||[];
+  let i=0;
+  const isStart=k=>k!==undefined&&(/^[\d.(πe√∛]|^(sin|cos|tan|ln|log|Ans)/.test(k));
+  const expr=()=>{let v=term();while(s[i]==='+'||s[i]==='−')v=s[i++]==='+'?v+term():v-term();return v};
+  const term=()=>{let v=unary();for(;;){const k=s[i];
+    if(k==='×'){i++;v*=unary()}else if(k==='÷'){i++;v/=unary()}else if(k==='mod'){i++;v%=unary()}else if(isStart(k))v*=unary();else return v}};
+  const unary=()=>s[i]==='−'?(i++,-unary()):power();
+  const power=()=>{let v=primary();while(s[i]==='!'||s[i]==='%')v=s[i++]==='!'?fact(v):v/100;if(s[i]==='^'){i++;v=v**unary()}return v};
+  const group=()=>{const v=expr();if(s[i]===')')i++;else if(i<s.length)throw 0;return v};
+  const primary=()=>{const k=s[i++];
+    if(k==='(')return group();
+    if(k==='π')return Math.PI;if(k==='e')return Math.E;if(k==='Ans')return ans;
+    if(F[k]){if(s[i++]!=='(')throw 0;return F[k](group())}
+    const n=Number(String(k).replace('−','-'));if(Number.isNaN(n))throw 0;return n};
+  const v=expr();if(i<s.length||!Number.isFinite(v))throw 0;return v;
+}
+const fmt=v=>String(Number(v.toPrecision(12))).replace('e','E').replace(/-/g,'−');
+const label=k=>second?({sin:'sin⁻¹',cos:'cos⁻¹',tan:'tan⁻¹',ln:'eˣ',log:'10ˣ','√':'∛'}[k]||k):k;
+function press(k){
+  if(k==='2nd')second=!second;
+  else if(k==='DEG')deg=!deg;
+  else if(k==='AC'){t=[];done=false;$('out').textContent='0'}
+  else if(k==='⌫'){t.pop();done=false}
+  else if(k==='='){if(!t.length)return;
+    try{ans=evaluate(t);const r=fmt(ans);$('out').textContent=r;hist.unshift([t.join(''),r,ans]);hist.length=Math.min(hist.length,8);done=true;drawHist()}
+    catch{$('out').textContent='수식을 확인하세요'}}
+  else{
+    const op=['+','−','×','÷','^','!','%','mod','x²','1/x','±'].includes(k);
+    if(done){t=op?['Ans']:[];done=false}
+    const l=label(k);second=false;
+    if(F[l])t.push(l+'(');
+    else if(l==='eˣ')t.push('e','^','(');
+    else if(l==='10ˣ')t.push('10','^','(');
+    else if(l==='x²')t.push('^','2');
+    else if(l==='1/x')t.push('^','(','−','1',')');
+    else if(l==='EXP')t.push('E');
+    else if(l==='±')t=['−','(',...t,')'];
+    else t.push(l);
+  }
+  draw();
+}
+function draw(){
+  $('expr').textContent=t.join('');$('expr').scrollLeft=1e6;
+  $('mode').textContent=(deg?'각도 단위: 도(DEG)':'각도 단위: 라디안(RAD)')+(second?', 2nd':'');
+  for(const b of $('keys').children){const k=b.dataset.k;b.textContent=k==='DEG'?(deg?'DEG':'RAD'):label(k);if(k==='2nd')b.setAttribute('aria-pressed',second)}
+}
+function drawHist(){$('hist').replaceChildren(...hist.map(([e,r,v])=>{const b=document.createElement('button');b.textContent=e+' = '+r;
+  b.onclick=()=>{if(done){t=[];done=false}ans=v;t.push('Ans');$('out').textContent=r;draw()};return b}))}
+rows.join(' ').split(' ').forEach(k=>{const b=document.createElement('button');b.dataset.k=k;
+  b.className=k==='='?'eq':/^[\d.±]$|^Ans$/.test(k)?'':'f';if(k==='=')b.style.gridColumn='span 2';
+  b.dataset.s={sin:'sin⁻¹',cos:'cos⁻¹',tan:'tan⁻¹',ln:'eˣ',log:'10ˣ','√':'∛'}[k]||'';
+  b.onclick=()=>press(k);$('keys').append(b)});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||(e.key==='Enter'&&e.target.tagName==='BUTTON'))return;
+  const k={Enter:'=','=':'=',Backspace:'⌫',Escape:'AC','*':'×','/':'÷','-':'−'}[e.key]||(/^[\d.+^()!%e]$/.test(e.key)?e.key:null);
+  if(k){e.preventDefault();press(k)}});
+draw();
+</script>
+</body>
+</html>
